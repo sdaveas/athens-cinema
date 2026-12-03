@@ -331,7 +331,9 @@ def main():
                 film[key] = extra[key]
         merged += 1 if extra else 0
     print(f"  metadata for {merged}/{len(films)} films")
-    if merged < 60:
+    # ponytail: ratio, not a fixed count — the guide only covers the current
+    # week's films, and the week's film count swings 50-70 with the season.
+    if merged < 0.9 * len(films):
         sys.exit(f"metadata coverage too low: {merged}/{len(films)}")
 
     print("→ origin C: hall pages (coordinates + exact dates)")
@@ -397,15 +399,16 @@ def main():
     total_tokens = tokens + fallback_tokens
 
     # ------------------------------------------------------- self check
-    # counts drift week to week (halls come and go with the seasons, 68-70 films,
+    # counts drift week to week (halls come and go with the seasons, 50-70 films,
     # 1.9k-2.2k showings), so partial scrapes are caught by comparing with last
-    # week, not by a fixed number
+    # week, not by a fixed number. Film count is not compared: it legitimately
+    # drops ~20% when the Thursday week rolls, and a truncated listing shows up
+    # as a drop in showings anyway.
     prev = previous_counts()
     assert len(films) >= 30, f"too few films: {len(films)}"
     assert 1000 <= len(showings) <= 6000, f"showing count out of range: {len(showings)}"
     if prev:
         assert len(halls) >= 0.85 * prev[0], f"halls collapsed: {prev[0]} → {len(halls)}"
-        assert len(films) >= 0.85 * prev[1], f"films collapsed: {prev[1]} → {len(films)}"
         assert len(showings) >= 0.80 * prev[2], f"showings collapsed: {prev[2]} → {len(showings)}"
     assert parse_times("Πέμ.-Τετ. : 20.00")[0][0][0] == ALL_DAYS, "Πέμ.-Τετ. != all 7 days"
     assert parse_times("Κυρ., Δευτ. 17.20")[0][0][0] == {"Sun", "Mon"}, "comma day list broken"
